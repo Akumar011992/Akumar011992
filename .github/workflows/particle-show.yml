@@ -30,13 +30,11 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Render main show
         run: python tools/render_preview.py --show full --width 1000 --height 500 --n 26000 --fps 12 --quality 80 --out preview.webp
-      - name: Render 3D eagle
-        run: python tools/render_preview.py --show eagle --width 1200 --height 600 --n 32000 --fps 12 --quality 85 --out eagle.webp
       - name: Commit & Push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add preview.webp eagle.webp images.json
+          git add preview.webp images.json
           git commit -m "render particle show" || exit 0
           git pull --rebase
           git push
