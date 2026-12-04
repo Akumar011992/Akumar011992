@@ -25,7 +25,7 @@
 
 ---
 
-## 🐍 Contribution Snake
+## ✨ Particle Show
 
 <p align="center">
   <a href="https://akumar011992.github.io/Akumar011992/">
