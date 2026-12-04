@@ -1,5 +1,6 @@
 {
   "rotate": "weekly",
   "tint": "gold",
-  "word": "AKUMAR"
+  "word": "AKUMAR",
+  "sequence": ["eagle3d", "image", "galaxy", "heart", "text"]
 }
