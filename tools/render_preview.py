@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """
-Renders the particle show from index.html in headless Chromium and saves an
+Records the particle show from index.html in headless Chromium and saves an
 endlessly looping animated WebP for the GitHub profile README.
 
-  python tools/render_preview.py                          # full show, this week's photo -> preview.webp
-  python tools/render_preview.py --show eagle             # only the eagle part
-  python tools/render_preview.py --img eagle:procedural --show eagle --out eagle.webp --height 420
-  python tools/render_preview.py --img bald-eagle__side-left.png
+  python tools/render_preview.py --show full  --out preview.webp   # eagle + photo + formations
+  python tools/render_preview.py --show eagle --out eagle.webp     # only the 3D dot eagle
+  python tools/render_preview.py --show photo --img myphoto__front.png
 """
 import argparse, datetime, functools, http.server, io, json, os, re, socketserver, sys, threading
 from urllib.parse import quote
@@ -14,7 +13,6 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXT = (".png", ".jpg", ".jpeg", ".webp")
-PROC = "eagle:procedural"
 
 def parse_name(fn):
     """name__front.png | name__side-left.png | name__side-right.png | name.png (auto)"""
@@ -51,7 +49,7 @@ def serve():
     return srv
 
 def save_webp(frames, out, fps, quality, max_mb):
-    """Save as a looping WebP; lower quality / size until it fits under max_mb."""
+    """Save as a looping WebP; lower quality / size only if it is too big."""
     dur = int(1000 / fps)
     mb, q, fr = 0, quality, frames
     for scale in (1.0, 0.85, 0.7):
@@ -64,21 +62,20 @@ def save_webp(frames, out, fps, quality, max_mb):
             mb = os.path.getsize(out) / 1e6
             if mb <= max_mb:
                 return mb, q, fr[0].width
-            if q <= 34:
+            if q <= 50:
                 break
             q -= 8
     return mb, q, fr[0].width
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--img", help="file in images/, or 'eagle:procedural' for the dot eagle")
-    ap.add_argument("--show", choices=["full", "eagle"], default="full",
-                    help="full = eagle + all formations (~1 min), eagle = eagle only")
+    ap.add_argument("--show", choices=["full", "eagle", "photo"], default="full")
+    ap.add_argument("--img", help="photo in images/ to use (default: this week's)")
     ap.add_argument("--fps", type=int, default=12)
-    ap.add_argument("--width", type=int, default=760, help="output width in px")
-    ap.add_argument("--height", type=int, default=480, help="browser viewport height")
-    ap.add_argument("--quality", type=int, default=66)
-    ap.add_argument("--n", type=int, default=20000, help="number of dots")
+    ap.add_argument("--width", type=int, default=1000)
+    ap.add_argument("--height", type=int, default=500)
+    ap.add_argument("--quality", type=int, default=80)
+    ap.add_argument("--n", type=int, default=26000, help="number of dots")
     ap.add_argument("--max-mb", type=float, default=9.0)
     ap.add_argument("--out", default="preview.webp")
     ap.add_argument("--gif", action="store_true")
@@ -90,38 +87,36 @@ def main():
     if os.path.exists(p):
         cfg = json.load(open(p, encoding="utf-8"))
 
-    if a.img == PROC or (not a.img and not items):
-        pick = {"file": PROC, "pose": "front", "facing": "left"}
-    elif a.img:
-        pick = next((i for i in items if i["file"].endswith(a.img)), None)
-        if not pick:
-            sys.exit(f"{a.img} not found in images/")
-    else:
-        pick = items[rotation_index(len(items), cfg.get("rotate", "weekly"))]
-    print("image:", pick["file"], "| pose:", pick["pose"], pick["facing"], "| show:", a.show)
-
-    params = {"capture": 1, "n": a.n, "img": pick["file"], "tint": cfg.get("tint", "gold")}
-    if a.show == "full":
-        params["show"] = "full"
+    params = {"capture": 1, "n": a.n, "show": a.show, "tint": cfg.get("tint", "gold")}
+    if items:
+        if a.img:
+            pick = next((i for i in items if i["file"].endswith(a.img)), None)
+            if not pick:
+                sys.exit(f"{a.img} not found in images/")
+        else:
+            pick = items[rotation_index(len(items), cfg.get("rotate", "weekly"))]
+        params["img"] = pick["file"]
+        print("photo:", pick["file"])
+    elif a.show == "photo":
+        sys.exit("images/ folder is empty - add a photo first")
     if cfg.get("word"):
         params["word"] = cfg["word"]
     qs = "&".join(f"{k}={quote(str(v), safe='/')}" for k, v in params.items())
+    print("show:", a.show, "| size:", a.width, "x", a.height, "| dots:", a.n)
 
     from playwright.sync_api import sync_playwright
     srv = serve(); port = srv.server_address[1]
     frames = []
     with sync_playwright() as pw:
         b = pw.chromium.launch(args=["--force-color-profile=srgb"])
-        pg = b.new_page(viewport={"width": 960, "height": a.height}, device_scale_factor=1)
+        pg = b.new_page(viewport={"width": a.width, "height": a.height}, device_scale_factor=1)
         pg.goto(f"http://127.0.0.1:{port}/index.html?{qs}")
         pg.wait_for_function("window.__ready===true", timeout=60000)
         dt = 1.0 / a.fps
         for _ in range(a.fps * 150):
             done = pg.evaluate("dt=>window.__advance(dt)", dt)
             png = pg.screenshot(type="png")
-            im = Image.open(io.BytesIO(png)).convert("RGB")
-            h = int(im.height * a.width / im.width)
-            frames.append(im.resize((a.width, h), Image.LANCZOS))
+            frames.append(Image.open(io.BytesIO(png)).convert("RGB"))
             if done:
                 break
         b.close()
