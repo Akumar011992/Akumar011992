@@ -10,7 +10,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0c22;color:var(--ink);
   font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Gujarati",sans-serif}
 canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block}
-#glow{filter:blur(6px) brightness(1.25);mix-blend-mode:screen;opacity:.42;pointer-events:none}
+#glow{filter:blur(4px) brightness(1.2);mix-blend-mode:screen;opacity:.32;pointer-events:none}
 #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));right:14px;text-align:right;font-size:11px;
   letter-spacing:.14em;line-height:1.75;text-transform:uppercase;color:#cfcdf6;text-shadow:0 0 8px #0009;pointer-events:none}
 #hud b{color:#fff;font-weight:600}
@@ -63,10 +63,10 @@ body.view #ui,body.view #menuBtn,body.view #drop{display:none}
 const I18N = {
  en:{particles:"Particles",formation:"Formation",fps:"FPS",language:"Language",view:"View",colour:"Colour",auto:"Auto",front:"Front",side:"Side",
   gold:"Gold",ice:"Ice",original:"Original",upload:"Upload image",drop:"Drop any image here — the particles will take its shape",
-  sit:"Sit",spread:"Spread wings",fly:"Fly",f_image:"EAGLE",f_dot:"DOT EAGLE",f_heart:"HEART",f_sphere:"SPHERE",f_torus:"TORUS",f_galaxy:"GALAXY",f_helix:"HELIX",f_text:"TEXT",word:"HELLO"},
+  sit:"Sit",spread:"Spread wings",fly:"Fly",f_image:"EAGLE",f_photo:"PHOTO",f_dot:"EAGLE 3D",f_heart:"HEART",f_sphere:"SPHERE",f_torus:"TORUS",f_galaxy:"GALAXY",f_helix:"HELIX",f_text:"TEXT",word:"HELLO"},
  hi:{particles:"कण",formation:"आकृति",fps:"FPS",language:"भाषा",view:"दृश्य",colour:"रंग",auto:"स्वतः",front:"सामने",side:"बगल",
   gold:"सुनहरा",ice:"बर्फ़ीला",original:"मूल",upload:"छवि अपलोड करें",drop:"कोई भी छवि यहाँ छोड़ें — कण उसका आकार ले लेंगे",
-  sit:"बैठें",spread:"पंख फैलाएँ",fly:"उड़ें",f_image:"गरुड़",f_dot:"बिंदु गरुड़",f_heart:"दिल",f_sphere:"गोला",f_torus:"चक्र",f_galaxy:"आकाशगंगा",f_helix:"कुंडली",f_text:"शब्द",word:"नमस्ते"},
+  sit:"बैठें",spread:"पंख फैलाएँ",fly:"उड़ें",f_image:"गरुड़",f_photo:"फ़ोटो",f_dot:"3D गरुड़",f_heart:"दिल",f_sphere:"गोला",f_torus:"चक्र",f_galaxy:"आकाशगंगा",f_helix:"कुंडली",f_text:"शब्द",word:"नमस्ते"},
  bn:{particles:"কণা",formation:"আকৃতি",fps:"FPS",language:"ভাষা",view:"দৃশ্য",colour:"রং",auto:"স্বয়ংক্রিয়",front:"সামনে",side:"পাশ",
   gold:"সোনালি",ice:"বরফ",original:"আসল",upload:"ছবি আপলোড করুন",drop:"যেকোনো ছবি এখানে ছাড়ুন — কণাগুলো তার আকার নেবে",
   sit:"বসুন",spread:"ডানা মেলুন",fly:"উড়ুন",f_image:"ঈগল",f_heart:"হৃদয়",f_sphere:"গোলক",f_torus:"টরাস",f_galaxy:"ছায়াপথ",f_helix:"হেলিক্স",f_text:"লেখা",word:"নমস্কার"},
@@ -94,7 +94,8 @@ const LANGS=[["en","English"],["hi","हिन्दी"],["bn","বাংলা
 /* ============================================================ setup */
 const Q=new URLSearchParams(location.search);
 const CAP=Q.has("capture");
-const FULL=Q.get("show")==="full";
+const SHOW=Q.get("show")||"";
+const FULL=SHOW==="full";
 const EDIT=Q.has("edit")||location.protocol==="file:"||["localhost","127.0.0.1",""].includes(location.hostname);
 if(CAP)document.body.classList.add("cap");
 else if(!EDIT)document.body.classList.add("view");
@@ -108,7 +109,7 @@ function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15
 let rnd=mulberry32(20261204);
 
 const mobile=Math.min(innerWidth,innerHeight)<700;
-const N=+(Q.get("n")||(CAP?16000:mobile?9000:22000));
+const N=+(Q.get("n")||(CAP?24000:mobile?12000:26000));
 const bgC=$("bg"),fxC=$("fx"),glC=$("glow"),bgx=bgC.getContext("2d"),fxx=fxC.getContext("2d"),glx=glC.getContext("2d");
 if(CAP||mobile)glC.style.display=CAP?"block":"none";
 let W=0,H=0,DPR=1,S=1,DS=2,buf=null,imgData=null;
@@ -135,7 +136,6 @@ function drawBg(){
     bgx.fillStyle=rg;bgx.fillRect(0,0,W,H);
   }
   for(let i=0;i<150;i++){bgx.fillStyle=`rgba(255,255,255,${.25+r()*.6})`;const s=(r()<.1?2:1)*DPR;bgx.fillRect(r()*W,r()*H*.8,s,s)}
-  // skyline
   let x=0;bgx.fillStyle="#0a0820";
   while(x<W){const bw=(14+r()*34)*DPR,bh=(.03+r()*.1)*H;bgx.fillRect(x,H-bh,bw,bh);
     bgx.fillStyle="rgba(255,200,120,.35)";
@@ -148,8 +148,8 @@ const X=new Float32Array(N),Y=new Float32Array(N),Z=new Float32Array(N);
 const CR=new Float32Array(N),CG=new Float32Array(N),CB=new Float32Array(N);
 const RATE=new Float32Array(N);
 const CLx=new Float32Array(N),CLy=new Float32Array(N),CLz=new Float32Array(N);
-const GX=new Float32Array(N),GY=new Float32Array(N);
-let T=null; // current formation {x,y,z,r,g,b,kind,...}
+const GX=new Float32Array(N),GY=new Float32Array(N),GZ=new Float32Array(N);
+let T=null;
 function initCloud(){
   for(let i=0;i<N;i++){
     let a=rnd()*6.2832,b=Math.acos(2*rnd()-1),r=Math.pow(rnd(),.45)*.78;
@@ -203,77 +203,101 @@ function genText(word){const f=newForm("text");
     f.x[i]=((p%1000)-500)/1000*.95+(rnd()-.5)*.002;f.y[i]=(((p/1000)|0)-150)/1000*.95;f.z[i]=(rnd()-.5)*.02;pinkWhite(f,i)}
   return f}
 
-/* ---------- procedural dot eagle (no photo needed) ---------- */
-const EAGLE={file:"eagle:procedural",name:"dot-eagle",pose:"front",facing:"left"};
-let eagleURL=null;
-function eagleArt(){
-  if(eagleURL)return eagleURL;
-  const w=1320,h=720,cx=660,c=document.createElement("canvas");c.width=w;c.height=h;
-  const x=c.getContext("2d");const r=mulberry32(4242);
-  // wings (drawn for the right side, mirrored for the left)
-  for(const s of [-1,1]){
-    x.save();x.translate(cx,0);x.scale(s,1);
-    const wing=new Path2D();
-    wing.moveTo(20,305);wing.lineTo(30,300);
-    wing.bezierCurveTo(150,252,330,236,470,262);
-    wing.lineTo(505,300);wing.lineTo(500,360);
-    let px=500;
-    for(let k=0;k<9;k++){const nx=500-(k+1)*52,ny=372+k*7;wing.quadraticCurveTo((px+nx)/2,ny+24,nx,ny);px=nx}
-    wing.lineTo(20,430);wing.closePath();
-    const g=x.createLinearGradient(0,240,0,440);g.addColorStop(0,"#c8925a");g.addColorStop(.45,"#8a5a32");g.addColorStop(1,"#4a2f18");
-    x.fillStyle=g;x.fill(wing);
-    x.save();x.clip(wing);
-    x.strokeStyle="rgba(238,200,150,.65)";x.lineWidth=7;
-    x.beginPath();x.moveTo(30,318);x.bezierCurveTo(150,272,330,258,470,282);x.stroke();
-    x.strokeStyle="rgba(35,20,8,.6)";x.lineWidth=3;
-    for(let k=0;k<9;k++){const fx=478-k*52;x.beginPath();x.moveTo(fx,310);x.lineTo(fx-18,440);x.stroke()}
-    for(let k=0;k<60;k++){x.fillStyle=`rgba(255,225,180,${.15+r()*.25})`;x.fillRect(40+r()*420,290+r()*50,3,2)}
-    x.restore();
-    // primary "finger" feathers at the wing tip
-    for(let k=0;k<6;k++){
-      const L=160-k*10,a=-.22+k*.12;
-      x.save();x.translate(465+k*6,278+k*14);x.rotate(a);
-      const fg=x.createLinearGradient(0,0,L,0);fg.addColorStop(0,"#7a5030");fg.addColorStop(1,"#2a190c");
-      x.fillStyle=fg;x.beginPath();x.moveTo(0,-13);x.quadraticCurveTo(L*.6,-15,L,0);x.quadraticCurveTo(L*.6,15,0,13);x.closePath();x.fill();
-      x.strokeStyle="rgba(215,170,120,.7)";x.lineWidth=2;x.beginPath();x.moveTo(6,0);x.lineTo(L-18,0);x.stroke();
-      x.restore();
+/* ---------- 3D dot eagle (built from maths, no photo needed) ---------- */
+// parts: 0 body, 1 white head/neck, 2 beak, 3 tail, 4 right wing, 5 left wing, 6 eye
+function eCol(f,i,part,b){
+  const k=b*(.86+rnd()*.14);let r,g,bl;
+  const white=part===1||part===3;
+  if(S_tint==="ice"){if(white){r=235;g=246;bl=255}else if(part===2){r=255;g=205;bl=110}else if(part===6){r=30;g=40;bl=60}else{r=130;g=205;bl=255}}
+  else if(S_tint==="original"){if(white){r=250;g=246;bl=236}else if(part===2){r=255;g=190;bl=50}else if(part===6){r=40;g=30;bl=20}else{r=205;g=145;bl=88}}
+  else{if(white){r=255;g=244;bl=220}else if(part===2){r=255;g=160;bl=35}else if(part===6){r=60;g=40;bl=20}else{r=255;g=190;bl=98}}
+  f.r[i]=Math.min(255,r*k);f.g[i]=Math.min(255,g*k);f.b[i]=Math.min(255,bl*k);
+}
+function genEagle3d(){
+  const f=newForm("eagle3d");
+  const P=f.P=new Uint8Array(N),A=f.A=new Float32Array(N),B=f.B=new Float32Array(N),C=f.C=new Float32Array(N);
+  const FL=[1,.97,.93,.88,.83,.78]; // length of the 6 finger feathers
+  for(let i=0;i<N;i++){
+    const q=rnd();
+    if(q<.66){ // wings: u = shoulder->tip, v = leading->trailing edge
+      P[i]=i&1?5:4;
+      let u,v,br;
+      if(rnd()<.2){u=rnd();v=rnd()<.55?0:1;br=1.1}
+      else{u=Math.pow(rnd(),.9);v=rnd();br=.8;
+        if(((u*16+v*1.5)%1)>.5)br*=.8;
+        if(v<.22)br*=1.15}
+      if(u<.74)v*=1-.09*Math.pow(Math.abs(Math.sin(u*Math.PI*12)),.7);
+      else{const k=Math.min(5,(v*6)|0);v=(k+.18+rnd()*.64)/6;if(u>FL[k])u=.74+rnd()*(FL[k]-.74);br=Math.max(br,.92)}
+      A[i]=u;B[i]=v;C[i]=(rnd()-.5)*.006;eCol(f,i,4,br);
+    }else if(q<.79){ // body
+      const a=rnd()*6.2832,b=Math.acos(2*rnd()-1),r=rnd()<.7?1:Math.cbrt(rnd());
+      let x=Math.sin(b)*Math.cos(a)*r*.058,y=Math.sin(b)*Math.sin(a)*r*.062,z=Math.cos(b)*r*.2;
+      if(z<0){const t=1+z/.2*.35;x*=t;y*=t}
+      P[i]=0;A[i]=x;B[i]=y;C[i]=z;
+      eCol(f,i,z>.13?1:0,(y>0?.8:.66)*(r===1?1.05:.85));
+    }else if(q<.845){ // head
+      const a=rnd()*6.2832,b=Math.acos(2*rnd()-1),r=rnd()<.75?1:Math.cbrt(rnd());
+      P[i]=1;A[i]=Math.sin(b)*Math.cos(a)*r*.052;B[i]=Math.sin(b)*Math.sin(a)*r*.05+.035;C[i]=Math.cos(b)*r*.066+.215;
+      eCol(f,i,1,r===1?1.05:.9);
+    }else if(q<.85){ // eyes
+      const s=rnd()<.5?-1:1;P[i]=6;
+      A[i]=s*.05+(rnd()-.5)*.008;B[i]=.05+(rnd()-.5)*.008;C[i]=.24+(rnd()-.5)*.008;eCol(f,i,6,.5);
+    }else if(q<.866){ // hooked beak
+      const t=rnd(),rad=.022*(1-t)+.003,a=rnd()*6.2832;
+      P[i]=2;A[i]=Math.cos(a)*rad;B[i]=Math.sin(a)*rad*.9+.028-.032*t*t;C[i]=.262+t*.068;eCol(f,i,2,1);
+    }else{ // tail fan
+      let tt=Math.pow(rnd(),.8),ss=rnd()*2-1,br=.92;
+      if(rnd()<.25){if(rnd()<.5)tt=1;else ss=ss<0?-1:1;br=1.08}
+      else if(((ss+1)*3)%1<.14)br=.7;
+      const w=.035+.085*tt,len=.2*(1-.06*Math.abs(Math.sin(ss*Math.PI*2.5)));
+      P[i]=3;A[i]=ss*w;B[i]=-.005+.012*tt+(rnd()-.5)*.004;C[i]=-.15-tt*len;eCol(f,i,3,br);
     }
-    x.restore();
   }
-  // tail fan
-  const tail=new Path2D();tail.moveTo(cx-40,468);tail.lineTo(cx-100,640);
-  for(let k=0;k<5;k++){const xa=cx-100+k*40;tail.quadraticCurveTo(xa+20,668,xa+40,640)}
-  tail.lineTo(cx+40,468);tail.closePath();
-  const tg=x.createLinearGradient(0,468,0,668);tg.addColorStop(0,"#cfc8b8");tg.addColorStop(1,"#ffffff");
-  x.fillStyle=tg;x.fill(tail);
-  x.save();x.clip(tail);x.strokeStyle="rgba(120,105,85,.55)";x.lineWidth=2.5;
-  for(let k=-2;k<=2;k++){x.beginPath();x.moveTo(cx+k*8,470);x.lineTo(cx+k*40,660);x.stroke()}
-  x.restore();
-  // feet
-  x.fillStyle="#e8a82a";for(const s of [-1,1]){x.beginPath();x.ellipse(cx+s*24,480,10,17,0,0,6.2832);x.fill()}
-  // body
-  const bg=x.createRadialGradient(cx,330,10,cx,360,130);bg.addColorStop(0,"#9a6a3c");bg.addColorStop(1,"#3e2614");
-  x.fillStyle=bg;x.beginPath();x.ellipse(cx,360,64,120,0,0,6.2832);x.fill();
-  x.save();x.beginPath();x.ellipse(cx,360,64,120,0,0,6.2832);x.clip();
-  for(let k=0;k<140;k++){x.strokeStyle=`rgba(230,190,140,${.15+r()*.3})`;x.lineWidth=1.5;
-    const ax=cx+(r()-.5)*110,ay=260+r()*210;x.beginPath();x.arc(ax,ay,5+r()*4,.2,2.9);x.stroke()}
-  x.restore();
-  // neck + white head
-  x.fillStyle="#efeae0";x.beginPath();x.ellipse(cx,240,50,44,0,0,6.2832);x.fill();
-  const hg=x.createRadialGradient(cx,185,5,cx,195,55);hg.addColorStop(0,"#ffffff");hg.addColorStop(1,"#e4ded2");
-  x.fillStyle=hg;x.beginPath();x.ellipse(cx,195,40,50,0,0,6.2832);x.fill();
-  // hooked beak
-  x.fillStyle="#f2b632";x.beginPath();x.moveTo(cx-16,156);x.lineTo(cx+16,156);
-  x.quadraticCurveTo(cx+14,130,cx,116);x.quadraticCurveTo(cx-14,130,cx-16,156);x.fill();
-  // eyes
-  x.fillStyle="#1a1208";for(const s of [-1,1]){x.beginPath();x.arc(cx+s*21,180,5,0,6.2832);x.fill()}
-  eagleURL=c.toDataURL("image/png");return eagleURL;
+  return f;
+}
+function eagle3dState(te){
+  const tt=autoSeq?te:2+(te%12);
+  const flap=ease((tt-3)/.8)*(1-ease((tt-8.6)/.8));
+  const soar=ease((tt-9.2)/1.2)*(1-ease((tt-12.6)/1.2));
+  const A=.14+.86*flap,ph=6.2832*1.1*tt;
+  return{ph,A,bob:-.022*A*Math.sin(ph),
+    roll:.32*soar+.05*flap*Math.sin(tt*1.3),
+    pitchB:.14*flap-.06*soar,
+    ox:.07*Math.sin(tt*.5),oy:-.05*flap+.02*soar,
+    curl:1-.6*flap};
+}
+const SEGU=[0,.38,.68,1],LSPAN=.5,ES=.9,JX=new Float32Array(4),JY=new Float32Array(4),JZ=new Float32Array(4);
+function eagle3dGoals(f,st){
+  const P=f.P,A=f.A,B=f.B,C=f.C;
+  // shoulder, elbow, wrist angles with a delay between them -> wave along the wing
+  const ang=[.10+.55*st.A*Math.sin(st.ph),.35*st.A*Math.sin(st.ph-.6),.45*st.A*Math.sin(st.ph-1.2)];
+  const sw=.06+.45*st.A*(.5+.5*Math.cos(st.ph)); // tuck the hand back on the upstroke
+  const sws=[0,sw*.5,sw];
+  JX[0]=.045;JY[0]=.03+st.bob;JZ[0]=.03;let e=0;
+  for(let k=0;k<3;k++){e+=ang[k];const L=(SEGU[k+1]-SEGU[k])*LSPAN,ce=Math.cos(e);
+    JX[k+1]=JX[k]+ce*Math.cos(sws[k])*L;JY[k+1]=JY[k]+Math.sin(e)*L;JZ[k+1]=JZ[k]-ce*Math.sin(sws[k])*L}
+  const cr=Math.cos(st.roll),sr=Math.sin(st.roll),cp=Math.cos(st.pitchB),sp=Math.sin(st.pitchB);
+  for(let i=0;i<N;i++){
+    const p=P[i];let x,y,z;
+    if(p===4||p===5){
+      const u=A[i],v=B[i],k=u<SEGU[1]?0:u<SEGU[2]?1:2,fr=(u-SEGU[k])/(SEGU[k+1]-SEGU[k]);
+      const su=sw*Math.max(0,(u-.3)/.7),c=.21*(1-.28*u)*v;
+      x=JX[k]+(JX[k+1]-JX[k])*fr-Math.sin(su)*c;
+      z=JZ[k]+(JZ[k+1]-JZ[k])*fr-Math.cos(su)*c;
+      y=JY[k]+(JY[k+1]-JY[k])*fr+.022*Math.sin(Math.PI*v)*(1-.7*u)+C[i];
+      if(u>.74){const q=(u-.74)/.26;y+=.1*q*q*st.curl*(.3+.7*v)}
+      if(p===5)x=-x;
+    }else{x=A[i];y=B[i]+st.bob;z=C[i]}
+    const y1=y*cp+z*sp,z1=-y*sp+z*cp;
+    const x2=x*cr-y1*sr,y2=x*sr+y1*cr;
+    GX[i]=x2*ES+st.ox;GY[i]=-y2*ES+st.oy;GZ[i]=z1*ES;
+  }
 }
 
-/* ---------- image -> particles ---------- */
+/* ---------- photo -> particles ---------- */
 function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>res(im);im.onerror=rej;im.src=src})}
 async function genImage(entry,tint){
-  const im=await loadImg(entry.file===EAGLE.file?eagleArt():entry.file);
+  const im=await loadImg(entry.file);
   const sc=Math.min(1,520/Math.max(im.naturalWidth,im.naturalHeight));
   const w=Math.max(8,Math.round(im.naturalWidth*sc)),h=Math.max(8,Math.round(im.naturalHeight*sc));
   const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});
@@ -281,7 +305,7 @@ async function genImage(entry,tint){
   const mask=new Uint8Array(w*h);let transp=0;
   for(let p=0;p<w*h;p++)if(d[p*4+3]<200)transp++;
   if(transp>w*h*.01){for(let p=0;p<w*h;p++)mask[p]=d[p*4+3]>128?1:0}
-  else{ // plain background -> flood fill from the border
+  else{
     const bd=[];const push=(xx,yy)=>{const p=(yy*w+xx)*4;bd.push([d[p],d[p+1],d[p+2]])};
     for(let i=0;i<w;i++){push(i,0);push(i,h-1)}for(let j=0;j<h;j++){push(0,j);push(w-1,j)}
     const med=ch=>{const a=bd.map(v=>v[ch]).sort((a,b)=>a-b);return a[a.length>>1]};
@@ -296,7 +320,6 @@ async function genImage(entry,tint){
     for(let k=0;k<qu.length;k++){const p=qu[k],px=p%w,py=(p/w)|0;
       if(px>0)tryAdd(p-1,p);if(px<w-1)tryAdd(p+1,p);if(py>0)tryAdd(p-w,p);if(py<h-1)tryAdd(p+w,p)}
     for(let p=0;p<w*h;p++)mask[p]=seen[p]?0:1;
-    // keep the biggest blob only
     const lab=new Int32Array(w*h);let best=0,bestN=0,id=0;
     for(let s=0;s<w*h;s++){if(!mask[s]||lab[s])continue;id++;const st=[s];lab[s]=id;let n=0;
       while(st.length){const p=st.pop();n++;const px=p%w,py=(p/w)|0;
@@ -304,7 +327,6 @@ async function genImage(entry,tint){
       if(n>bestN){bestN=n;best=id}}
     for(let p=0;p<w*h;p++)mask[p]=lab[p]===best?1:0;
   }
-  // bbox, lists
   let x0=w,x1=0,y0=h,y1=0;const inside=[],edge=[];
   for(let p=0;p<w*h;p++){if(!mask[p])continue;const px=p%w,py=(p/w)|0;
     if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;inside.push(p);
@@ -314,7 +336,6 @@ async function genImage(entry,tint){
   let pose=entry.pose&&entry.pose!=="auto"?entry.pose:(bw/bh>1.15?"front":"side");
   if(S_pose!=="auto")pose=S_pose;
   const facing=entry.facing||"left";
-  // principal axis (front view -> level the wings)
   let rot=0;
   if(pose==="front"){let mx=0,my=0;for(const p of inside){mx+=p%w;my+=(p/w)|0}mx/=inside.length;my/=inside.length;
     let sxx=0,syy=0,sxy=0;for(const p of inside){const dx=(p%w)-mx,dy=((p/w)|0)-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}
@@ -333,7 +354,6 @@ async function genImage(entry,tint){
     else if(tint==="ice"){f.r[i]=150*lv;f.g[i]=222*lv;f.b[i]=255*lv}
     else{f.r[i]=Math.min(255,R*1.1+60);f.g[i]=Math.min(255,G*1.1+60);f.b[i]=Math.min(255,B*1.1+60)}
   }
-  // rotate + normalise
   const rx=new Float32Array(N),ry=new Float32Array(N);
   const mx0=(x0+x1)/2,my0=(y0+y1)/2;
   let ax0=1e9,ax1=-1e9,ay0=1e9,ay1=-1e9;
@@ -343,12 +363,12 @@ async function genImage(entry,tint){
   const cx=(ax0+ax1)/2,cyb=(ay0+ay1)/2;
   const E={pose,facing,U:0,u0:0,sign:new Int8Array(N),bu:new Float32Array(N),vv:new Float32Array(N),bx:new Float32Array(N),by:new Float32Array(N),up:new Float32Array(N),hingeY:0,unit};
   let hingeY=0;
-  if(pose==="front"){ // body line = median y of the central columns
+  if(pose==="front"){
     const ys=[];for(let i=0;i<N;i++)if(Math.abs(rx[i]-cx)<rw*.09)ys.push(ry[i]);ys.sort((a,b)=>a-b);hingeY=ys.length?ys[ys.length>>1]:cyb}
   else hingeY=ay0+rh*.66;
   for(let i=0;i<N;i++){
     const ux=(rx[i]-cx)/unit,uy=(ry[i]-hingeY)/unit;
-    f.x[i]=ux;f.y[i]=uy+(hingeY-cyb)/unit*0; // keep hinge at y=0
+    f.x[i]=ux;f.y[i]=uy;
     f.z[i]=(.5-lumA[i])*.05+(rnd()-.5)*.018;
     E.bx[i]=ux;E.by[i]=uy;
   }
@@ -358,29 +378,29 @@ async function genImage(entry,tint){
     E.bu[i]=Math.max(0,Math.min(E.U,au-E.u0));
     E.vv[i]=E.by[i];E.up[i]=Math.max(0,-E.by[i]);
   }
-  // vertical centring of the whole thing for display
   E.yShift=-((cyb-hingeY)/unit);
   f.E=E;return f;
 }
 
 /* ============================================================ formation control */
-let S_pose="auto",S_tint="gold",entries=[],entryIdx=0,photoIdx=0,formName="image",autoSeq=true,wingMode="auto";
+let S_pose="auto",S_tint="gold",entries=[],entryIdx=0,photoIdx=0,formName="eagle3d",autoSeq=true,wingMode="auto";
 let ft=0,cloudLen=0,tNow=0,fps=60,building=false;
-const SEQ=["image","galaxy","heart","sphere","helix","text","torus"];
-let seqPos=0,showCycle=14.4;
-
-function eagleIdx(){let k=entries.findIndex(q=>q.file===EAGLE.file);if(k<0){entries.push(EAGLE);k=entries.length-1}return k}
-function curKey(){return formName==="image"&&entries[entryIdx]&&entries[entryIdx].file===EAGLE.file?"dot":formName}
+const ALL=["eagle3d","image","galaxy","heart","sphere","helix","text","torus"];
+let SEQ=ALL.slice(),seqPos=0;
+const DUR={image:13.4,eagle3d:14.6};
+const label=n=>n==="eagle3d"?tr("f_dot"):n==="image"?tr("f_photo"):tr("f_"+n);
 
 async function setFormation(name,instant){
   if(building)return;building=true;
   try{
+    if(name==="image"&&!entries.length)name="eagle3d";
     let f;
     if(name==="image"){
-      if(!entries.length)entries=[EAGLE];
       try{f=await genImage(entries[entryIdx],S_tint)}
-      catch(e){console.warn("image failed, using dot eagle",e);entryIdx=eagleIdx();f=await genImage(EAGLE,S_tint)}
+      catch(e){console.warn("photo failed",e);entries.splice(entryIdx,1);entryIdx=photoIdx=0;
+        if(!entries.length)SEQ=SEQ.filter(s=>s!=="image");name="eagle3d";f=genEagle3d()}
     }
+    else if(name==="eagle3d")f=genEagle3d();
     else if(name==="heart")f=genHeart();else if(name==="sphere")f=genSphere();
     else if(name==="torus")f=genTorus();else if(name==="galaxy")f=genGalaxy();
     else if(name==="helix")f=genHelix();else f=genText(WORD||tr("word"));
@@ -391,11 +411,10 @@ async function setFormation(name,instant){
   building=false;
 }
 
-/* ============================================================ eagle timeline */
+/* ============================================================ photo-eagle timeline */
 const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
 const WING_HZ=1.05,OM=6.2832*WING_HZ;
 function eagleState(te,E){
-  // returns fold, amp, phase, ox, oy, sc, roll, bob
   const o={fold:1,amp:0,ph:0,ox:0,oy:0,sc:1,roll:0,bob:0};
   const dir=E.pose==="side"?(E.facing==="right"?1:-1):1;
   const EX=(W*.5+.8*S)/S;
@@ -424,11 +443,8 @@ function eagleState(te,E){
   }
   return o;
 }
-
-/* ============================================================ eagle deformation */
 const NB=40,SXa=new Float32Array(NB+1),SYa=new Float32Array(NB+1),AA=new Float32Array(NB);
 function eagleGoals(E,st){
-  const n=N;
   if(E.pose==="front"){
     const du=E.U/NB;SXa[0]=0;SYa[0]=0;
     for(let k=0;k<NB;k++){
@@ -437,7 +453,7 @@ function eagleGoals(E,st){
       const fo=2.05*Math.pow(sN,.55);
       const a=spread*(1-st.fold)+fo*st.fold;AA[k]=a;
       SXa[k+1]=SXa[k]+Math.cos(a)*du;SYa[k+1]=SYa[k]+Math.sin(a)*du}
-    for(let i=0;i<n;i++){
+    for(let i=0;i<N;i++){
       const bu=E.bu[i];
       if(bu<=0){GX[i]=E.bx[i];GY[i]=E.by[i]+st.bob;continue}
       let kf=bu/du;let k0=kf|0;if(k0>=NB)k0=NB-1;const fr=kf-k0;
@@ -446,7 +462,7 @@ function eagleGoals(E,st){
       GX[i]=E.sign[i]*(E.u0+sx-v*Math.sin(a));
       GY[i]=sy+v*Math.cos(a)+st.bob}
   }else{
-    for(let i=0;i<n;i++){
+    for(let i=0;i<N;i++){
       const up=E.up[i];
       if(up<=0){GX[i]=E.bx[i]*(1-.07*st.fold);GY[i]=E.by[i]+st.bob;continue}
       const uN=Math.min(1,up/(E.unit*.6));
@@ -457,37 +473,37 @@ function eagleGoals(E,st){
 }
 
 /* ============================================================ step + render */
-let yaw=0,pitch=0;
+let toCloud=false,cloudHold=0,capDone=false,lastState=null,finishing=false;
 function step(dt){
   tNow+=dt;ft+=dt;
   if(!T)return;
   const inCloud=ft<cloudLen;
   const te=Math.max(0,ft-cloudLen);
   let st=null;
-  if(T.kind==="image"){
-    st=eagleState(te,T.E);
-    eagleGoals(T.E,st);
-    if(wingMode==="auto"&&autoSeq&&te>13.4)toCloud=true;
-  }
-  const settled=T.kind==="image"&&te>1.6&&!toCloud;
+  if(T.kind==="image"){st=eagleState(te,T.E);eagleGoals(T.E,st)}
+  else if(T.kind==="eagle3d"){st=eagle3dState(te);eagle3dGoals(T,st)}
+  const live=(T.kind==="image"||T.kind==="eagle3d")&&te>1.6&&!toCloud;
+  const boost=live?(T.kind==="eagle3d"?7:5):1;
   for(let i=0;i<N;i++){
     let gx,gy,gz;
     if(inCloud||toCloud){gx=CLx[i];gy=CLy[i];gz=CLz[i]}
+    else if(T.kind==="eagle3d"){gx=GX[i];gy=GY[i];gz=GZ[i]}
     else if(T.kind==="image"){gx=GX[i];gy=GY[i];gz=T.z[i]}
     else{gx=T.x[i];gy=T.y[i];gz=T.z[i]}
-    const r=RATE[i]*(settled?3.2:1)*dt;const m=r>1?1:r;
+    const r=RATE[i]*boost*dt;const m=r>1?1:r;
     X[i]+=(gx-X[i])*m;Y[i]+=(gy-Y[i])*m;Z[i]+=(gz-Z[i])*m;
     const cm=Math.min(1,dt*4);
     CR[i]+=(T.r[i]-CR[i])*cm;CG[i]+=(T.g[i]-CG[i])*cm;CB[i]+=(T.b[i]-CB[i])*cm;
   }
-  // auto sequence
-  if(toCloud){cloudHold+=dt;if(cloudHold>.8){toCloud=false;cloudHold=0;
-    if(CAP&&(!FULL||finishing)){capDone=true}else{nextInSeq()}}}
-  else if(autoSeq&&wingMode==="auto"&&T.kind!=="image"&&te>6.5){
-    if(CAP&&FULL&&seqPos===SEQ.length-1){toCloud=true;finishing=true}else nextInSeq()}
+  if(toCloud){cloudHold+=dt;
+    if(cloudHold>.8){if(finishing){capDone=true}else{toCloud=false;cloudHold=0;nextInSeq()}}}
+  else if(autoSeq&&wingMode==="auto"&&te>(DUR[T.kind]||6.5)){
+    if(CAP&&(!FULL||seqPos>=SEQ.length-1)){toCloud=true;finishing=true}
+    else if(DUR[T.kind])toCloud=true;
+    else nextInSeq();
+  }
   lastState=st;
 }
-let toCloud=false,cloudHold=0,capDone=false,lastState=null,finishing=false;
 function nextInSeq(){
   if(building)return;
   seqPos=(seqPos+1)%SEQ.length;
@@ -496,16 +512,17 @@ function nextInSeq(){
 
 function render(){
   buf.fill(0);
-  const cxs=W*.5,cys=H*.5-(formName==="image"?H*.02:0);
-  const img=T&&T.kind==="image",st=lastState;
+  const img=T&&T.kind==="image",e3=T&&T.kind==="eagle3d",st=lastState;
+  const cxs=W*.5,cys=H*.5-(img?H*.02:0);
   let ox=0,oy=0,sc=1,roll=0;
   if(img&&st){ox=st.ox;oy=st.oy;sc=st.sc;roll=st.roll}
   const t=tNow;
-  const yw=img?.32*Math.sin(t*.6):t*.45, pt=img?-.06:((T&&(T.kind==="galaxy"||T.kind==="torus"))?.78+.1*Math.sin(t*.3):.22+.12*Math.sin(t*.3));
+  let yw,pt,persp;
+  if(img){yw=.32*Math.sin(t*.6);pt=-.06;persp=.9}
+  else if(e3){yw=.55*Math.sin(t*.21);pt=-.30+.06*Math.sin(t*.17);persp=.85}
+  else{yw=t*.45;pt=(T&&(T.kind==="galaxy"||T.kind==="torus"))?.78+.1*Math.sin(t*.3):.22+.12*Math.sin(t*.3);persp=1.1}
   const cY=Math.cos(yw),sY=Math.sin(yw),cP=Math.cos(pt),sP=Math.sin(pt),cR=Math.cos(roll),sR=Math.sin(roll);
-  const persp=img?.9:1.1;
-  const sz=DS;
-  const SS=S*sc;
+  const sz=DS,SS=S*sc;
   for(let i=0;i<N;i++){
     let x=X[i],y=Y[i],z=Z[i];
     let x1=x*cY+z*sY,z1=-x*sY+z*cY;
@@ -526,9 +543,7 @@ function render(){
 let hudT=0;
 function drawHud(){
   if(CAP||tNow-hudT>.5||!hudT){hudT=tNow;
-    const k=curKey();
-    const nm=k==="dot"?tr("f_dot"):k==="image"?tr("f_image"):tr("f_"+k);
-    $("hud").innerHTML=`${tr("particles")} <b>${N.toLocaleString("en-US")}</b><br>${tr("formation")} <b>${nm}</b><br><b>${CAP?60:Math.round(fps)}</b> ${tr("fps")}`}
+    $("hud").innerHTML=`${tr("particles")} <b>${N.toLocaleString("en-US")}</b><br>${tr("formation")} <b>${label(formName)}</b><br><b>${CAP?60:Math.round(fps)}</b> ${tr("fps")}`}
 }
 
 /* ============================================================ UI */
@@ -539,25 +554,24 @@ function applyLang(){
 }
 function buildChips(){
   const fm=$("forms");fm.innerHTML="";
-  const mk=(key,label,on,fn)=>{const b=document.createElement("button");b.className="chip"+(on?" on":"");b.textContent=label;b.dataset.k=key;b.onclick=fn;return b};
+  const mk=(key,lbl,on,fn)=>{const b=document.createElement("button");b.className="chip"+(on?" on":"");b.textContent=lbl;b.dataset.k=key;b.onclick=fn;return b};
   fm.appendChild(mk("auto",tr("auto"),autoSeq&&wingMode==="auto",()=>{autoSeq=true;wingMode="auto";buildChips()}));
-  for(const n of ["image","dot","galaxy","heart","sphere","helix","text","torus"]){
-    fm.appendChild(mk(n,n==="image"?tr("f_image"):tr("f_"+n),curKey()===n,()=>{autoSeq=false;wingMode="auto";
-      if(n==="dot"){entryIdx=eagleIdx();setFormation("image")}
-      else if(n==="image"){if(entries[entryIdx]&&entries[entryIdx].file===EAGLE.file)entryIdx=photoIdx;setFormation("image")}
-      else setFormation(n)}))}
+  for(const n of ALL){
+    if(n==="image"&&!entries.length)continue;
+    fm.appendChild(mk(n,label(n),formName===n,()=>{autoSeq=false;wingMode="auto";setFormation(n)}))}
   const sm=$("states");sm.innerHTML="";
+  if(!entries.length)return;
   for(const [k,l] of [["auto",tr("auto")],["sit",tr("sit")],["spread",tr("spread")],["fly",tr("fly")]]){
     sm.appendChild(mk("w"+k,l,wingMode===k,()=>{wingMode=k;if(formName!=="image"){autoSeq=false;setFormation("image")}buildChips()}))}
 }
-function markForms(){const k=curKey();document.querySelectorAll("#forms .chip").forEach(c=>c.classList.toggle("on",c.dataset.k===k&&c.dataset.k!=="auto"))}
+function markForms(){document.querySelectorAll("#forms .chip").forEach(c=>c.classList.toggle("on",c.dataset.k===formName&&c.dataset.k!=="auto"))}
 
 function initUI(){
   const sel=$("lang");for(const [c,n] of LANGS){const o=document.createElement("option");o.value=c;o.textContent=n;sel.appendChild(o)}
   sel.value=lang;
   sel.onchange=()=>{lang=sel.value;store.set("pf_lang",lang);applyLang();if(formName==="text")setFormation("text",true)};
-  $("pose").onchange=e=>{S_pose=e.target.value;setFormation("image",true)};
-  $("tint").onchange=e=>{S_tint=e.target.value;setFormation("image",true)};
+  $("pose").onchange=e=>{S_pose=e.target.value;if(formName==="image")setFormation("image",true)};
+  $("tint").onchange=e=>{S_tint=e.target.value;setFormation(formName,true)};
   $("menuBtn").onclick=()=>$("ui").classList.toggle("hide");
   $("file").onchange=e=>{const f=e.target.files[0];if(f)useFile(f)};
   let dc=0;
@@ -568,14 +582,14 @@ function initUI(){
   applyLang();
 }
 function useFile(f){
-  const r=new FileReader();r.onload=()=>{entries.push({file:r.result,name:"custom",pose:"auto",facing:"left"});entryIdx=photoIdx=entries.length-1;autoSeq=false;wingMode="auto";setFormation("image",false)};
+  const r=new FileReader();r.onload=()=>{
+    entries.push({file:r.result,name:"custom",pose:"auto",facing:"left"});entryIdx=photoIdx=entries.length-1;
+    if(!SEQ.includes("image"))SEQ.splice(Math.min(1,SEQ.length),0,"image");
+    autoSeq=false;wingMode="auto";buildChips();setFormation("image",false)};
   r.readAsDataURL(f);
 }
 
 /* ============================================================ boot */
-const DEFAULT_ENTRIES=[
-  {file:"images/kite-garuda__front.png",name:"kite-garuda",pose:"front",facing:"left"},
-  {file:"images/bald-eagle__side-left.png",name:"bald-eagle",pose:"side",facing:"left"}];
 function rotIndex(len,mode){
   const d=new Date();
   if(mode==="monthly")return (d.getUTCFullYear()*12+d.getUTCMonth())%len;
@@ -585,19 +599,24 @@ function rotIndex(len,mode){
 async function boot(){
   resize();initCloud();
   let cfg={};try{const r=await fetch("config.json",{cache:"no-store"});if(r.ok)cfg=await r.json()}catch(e){}
-  try{const r=await fetch("images.json",{cache:"no-store"});if(r.ok)entries=await r.json()}catch(e){}
-  if(!entries||!entries.length)entries=DEFAULT_ENTRIES.slice();
+  try{const r=await fetch("images.json",{cache:"no-store"});if(r.ok){const j=await r.json();if(Array.isArray(j))entries=j}}catch(e){}
   if(cfg.tint)S_tint=cfg.tint;
   if(!WORD&&cfg.word)WORD=String(cfg.word);
-  photoIdx=rotIndex(entries.length,cfg.rotate||"weekly");
-  entries.push(EAGLE);
+  if(Array.isArray(cfg.sequence)){const s=cfg.sequence.filter(n=>ALL.includes(n));if(s.length)SEQ=s}
+  if(!entries.length)SEQ=SEQ.filter(n=>n!=="image");
+  if(!SEQ.length)SEQ=["eagle3d"];
+  if(entries.length)photoIdx=rotIndex(entries.length,cfg.rotate||"weekly");
   const want=Q.get("img");
-  if(want){const k=entries.findIndex(e=>e.file===want||e.file.endsWith("/"+want));entryIdx=k>=0?k:photoIdx}
-  else entryIdx=photoIdx;
+  if(want){const k=entries.findIndex(e=>e.file===want||e.file.endsWith("/"+want));if(k>=0)photoIdx=k}
+  entryIdx=photoIdx;
   if(Q.get("tint"))S_tint=Q.get("tint");
   $("tint").value=S_tint;
   if(!CAP&&EDIT)initUI();else applyLang();
-  await setFormation("image",true);
+  let first=SEQ[0];
+  if(CAP&&SHOW==="eagle")first="eagle3d";
+  if(CAP&&SHOW==="photo"&&entries.length)first="image";
+  seqPos=Math.max(0,SEQ.indexOf(first));
+  await setFormation(first,true);
   window.__ready=true;
 }
 window.__advance=dt=>{let n=Math.max(1,Math.round(dt*60));for(let i=0;i<n;i++)step(dt/n);render();return capDone};
