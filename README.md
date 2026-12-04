@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Akumar011992/Akumar011992/main/cyber-banner.svg" width="100%" alt="Cyber Forensics Lab" />
+</p>
 <!-- ============ ANIMATED HEADER ============ -->
 <div align="center">
   <img src="https://capsule-render.vercel.app/api?type=venom&color=gradient&customColorList=12,20,24&height=260&section=header&text=YOUR%20NAME&fontSize=70&fontColor=00F7FF&animation=twinkling&fontAlignY=38&desc=Welcome%20to%20my%20GitHub%20Universe&descSize=20&descAlignY=60" width="100%"/>
