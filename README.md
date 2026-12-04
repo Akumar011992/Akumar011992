@@ -74,7 +74,7 @@ const me = {
 </div>
 
 <div align="center">
-  <img src="https://streak-stats.demolab.com?user=YOUR_USERNAME&theme=tokyonight&hide_border=true&background=0d1117" />
+  <img src="https://streak-stats.demolab.com?user=AK&theme=tokyonight&hide_border=true&background=0d1117" />
 </div>
 
 <div align="center">
