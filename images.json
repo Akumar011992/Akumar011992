@@ -1,0 +1,14 @@
+[
+  {
+    "file": "images/bald-eagle__side-left.png",
+    "name": "bald-eagle",
+    "pose": "side",
+    "facing": "left"
+  },
+  {
+    "file": "images/kite-garuda__front.png",
+    "name": "kite-garuda",
+    "pose": "front",
+    "facing": "left"
+  }
+]
