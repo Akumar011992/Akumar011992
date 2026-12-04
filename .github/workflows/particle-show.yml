@@ -1,1 +1,42 @@
-
+name: Particle Show
+on:
+  schedule:
+    - cron: "0 3 * * 1"   # every Monday
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "images/**"
+      - "config.json"
+      - "index.html"
+      - "tools/**"
+permissions:
+  contents: write
+concurrency:
+  group: particle-show
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+      - name: Render main show (this week's photo + all formations)
+        run: python tools/render_preview.py --show full --out preview.webp
+      - name: Render dot eagle
+        run: python tools/render_preview.py --img eagle:procedural --show eagle --n 24000 --height 420 --width 900 --out eagle.webp
+      - name: Commit & Push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add preview.webp eagle.webp images.json
+          git commit -m "render particle show" || exit 0
+          git pull --rebase
+          git push
